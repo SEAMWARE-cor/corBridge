@@ -44,7 +44,8 @@
 // encoding (see BridgeDriver.h). Refusing to load would turn a working
 // deployment red for a capability it never asked for.
 //
-#define BRIDGE_ABI_VERSION  16                      // 16: BridgeBroker.httpListen - a port the broker serves for the plugin
+#define BRIDGE_ABI_VERSION  17                      // 17: BridgeDriver bridgeAdd/Update/Del + inst* - several Bridges of one plugin;
+                                                    //     BridgeHttpRequest.bridgeName/port - whose port
 
 
 
@@ -185,6 +186,14 @@ typedef struct BridgeHttpRequest
   const char* (*header)(const struct BridgeHttpRequest* reqP, const char* key);
 
   void*        opaque;                                // the broker's
+
+  //
+  // ABI 17 - whose port: the bridgeName httpListen was called with, and the port. A plugin with several Bridges
+  // (BridgeDriver.bridgeAdd) hands one handler for all their ports and tells them apart here. A plugin must
+  // check brokerP->abiVersion >= 17 before reading them.
+  //
+  const char*     bridgeName;
+  unsigned short  port;
 } BridgeHttpRequest;
 
 

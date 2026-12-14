@@ -596,6 +596,75 @@ typedef struct BridgeDriver
   // plugin does not carry is BRIDGE_UNSUPPORTED - the channel is then dormant, as for any refusal.
   //
   int (*channelTypedAdd)(const char* endpoint, BridgeChannelType type, BridgeChannelKind kind, BridgeDirection direction, const char* info);
+
+
+  // ===========================================================================
+  //
+  // INSTANCES - several Bridges of one plugin, ABI 17
+  //
+  // Everything above speaks to the plugin's ONE Bridge: the one --bridges loads and init() brings up from the
+  // configuration file, its alias the plugin's name. A Bridge created over the API (POST
+  // /ngsi-ld/ex/v1/bridges: { "id": "urn:ngsi-ld:ContextBridge:<alias>", "plugin": "mqtt", "bridgeOptions":
+  // { ... } }) is ANOTHER transport instance of the same plugin - a second MQTT broker, another OPC UA server
+  // - and the slots below are how the broker reaches it.
+  //
+  // OPT-IN: a plugin that leaves bridgeAdd NULL carries its one Bridge only, and the broker refuses a second
+  // (400). A plugin that fills bridgeAdd must fill bridgeDel, instChannelAdd and instChannelDel too; the other
+  // inst* slots as it supports what they do (NULL: BRIDGE_UNSUPPORTED, as above).
+  //
+  // ⭐ The instance is the plugin's: bridgeAdd hands back an opaque handle (*instancePP), and every inst* call
+  // gives it back as its first argument. The broker never looks inside it.
+  //
+  // ⭐ UPCALLS ARE UNCHANGED. Whatever the instance hands the broker (sampleIn, replyIn, goalEventIn,
+  // channelStatusIn, httpListen, ...) it hands it with the instance's alias as bridgeName - the alias bridgeAdd
+  // was given. The plugin keeps that string; the broker does not keep it alive for the plugin.
+  //
+  // Each inst* slot is its file-Bridge counterpart above with the handle first: same arguments, same return
+  // codes, same thread rules. Only these exist per instance; notify, serviceExecute and serviceCancel are the
+  // plugin's (by URL scheme), not an instance's, and stay on the slots above.
+  //
+  // Lifecycle, all on a BROKER thread, one call at a time for a given plugin:
+  //
+  //   bridgeAdd      at a POST, and at every start for each stored Bridge (after init()). Brings the transport
+  //                  instance up. No channel yet: the broker hands them over next (instChannelAdd).
+  //   bridgeUpdate   at a PATCH of bridgeOptions. The transport instance is rebuilt with the new options; on
+  //                  BRIDGE_OK it carries NO channel - the broker hands every one over again. On failure the
+  //                  instance must be as it was before the call, channels included.
+  //   bridgeDel      at a DELETE, and at shutdown for every instance (before close()). After it returns, no
+  //                  thread of the instance runs and none calls the broker with its alias; the handle is dead.
+  //
+  // ---------------------------------------------------------------------------
+  //
+  // bridgeAdd - a transport instance up, ABI 17
+  //
+  // @param alias       the Bridge's alias - what its id ends in, and the bridgeName of its upcalls. Borrowed:
+  //                    copy it.
+  // @param configJson  the Bridge's bridgeOptions as JSON text (an object; "{}" when it has none) - the
+  //                    transport's own vocabulary, what the plugin's section of the configuration file holds
+  //                    for its one Bridge, minus "ngsild" (an instance's channels come over the API). Borrowed.
+  // @param instancePP  OUT: the plugin's handle of the instance
+  // @param errBuf      on anything but BRIDGE_OK, why - in the plugin's own words: it reaches the client (400)
+  //
+  // @return BRIDGE_OK, BRIDGE_BAD_INPUT (options it cannot use; an instance that would clash with another -
+  //         the same MQTT client id on the same broker: only the plugin knows), BRIDGE_ERR
+  //
+  int (*bridgeAdd)(const char* alias, const char* configJson, void** instancePP, char* errBuf, int errBufLen);
+
+  // bridgeUpdate - the instance rebuilt with new options, ABI 17. NULL: a PATCH of bridgeOptions is refused (400).
+  int (*bridgeUpdate)(void* instanceP, const char* configJson, char* errBuf, int errBufLen);
+
+  // bridgeDel - the instance down, ABI 17
+  void (*bridgeDel)(void* instanceP);
+
+  // The file-Bridge slots, per instance - ABI 17
+  int (*instChannelAdd)(void* instanceP, const char* endpoint, BridgeChannelType type, BridgeChannelKind kind, BridgeDirection direction, const char* info);
+  int (*instChannelDel)(void* instanceP, const char* endpoint);
+  int (*instPublish)(void* instanceP, const char* endpoint, const char* json);
+  int (*instServiceInvoke)(void* instanceP, const char* endpoint, const char* json, uint64_t token);   // serviceInvokeTracked's
+  int (*instGoalSend)(void* instanceP, const char* endpoint, const char* json, uint64_t token);        // actionGoalSend's
+  int (*instGoalCancel)(void* instanceP, const char* endpoint, uint64_t token);                        // actionGoalCancel's
+  int (*instPayloadCheck)(void* instanceP, const char* endpoint, const char* attribute, const char* json, char* reasonBuf, int reasonBufLen);
+  int (*instInventory)(void* instanceP, const char* from, int depth, int timeoutMs, char** jsonP, char* errBuf, int errBufLen);
 } BridgeDriver;
 
 
