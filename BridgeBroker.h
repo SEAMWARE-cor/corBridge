@@ -206,7 +206,7 @@ typedef int (*BridgeHttpHandler)(const BridgeHttpRequest* reqP, char** bodyP, co
 //
 // BridgeChannelStatus - whether a Channel carries, as the plugin sees it, ABI 12
 //
-// The broker's own two words for a Channel (GET /ngsi-ld/v1/channels: status):
+// The broker's own two words for a Channel (GET /ngsi-ld/ex/v1/channels: status):
 //
 //   Available  the endpoint is carried
 //   Dormant    it is not - the endpoint is not there, the peer refused it, the peer cannot be reached
@@ -638,7 +638,7 @@ typedef struct BridgeBroker
   // why in its own words ("its address or channelInfo does not fit the transport"). What a transport
   // learns LATER, it reports through this: a resource the peer says is not there, a peer that cannot
   // be reached, a peer that is back. The broker shows it on the Channel - status and statusReason on
-  // GET /ngsi-ld/v1/channels - and nothing else: a dormant Channel stays configured, and samples on
+  // GET /ngsi-ld/ex/v1/channels - and nothing else: a dormant Channel stays configured, and samples on
   // its endpoint are still taken.
   //
   // Called from any thread of the plugin's own, and from inside channelAddInfo(): the reason given
