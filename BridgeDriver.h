@@ -246,10 +246,12 @@ typedef struct BridgeDriver
   //
   // channelDel - stop carrying an endpoint
   //
-  // ⚠ THE BROKER DOES NOT CALL THIS TODAY. Channels come from the
-  // configuration file (and, through endpointDiscoveredIn(), from discovered
-  // endpoints) and none is removed while the broker runs: there is no Channel
-  // deletion over the API yet. The slot is for that. A plugin may leave it NULL.
+  // Called while the broker runs for a Channel created over the API: on its
+  // DELETE, and on a PATCH that changes it (the old endpoint, before the new
+  // one is handed over with channelAdd*; on a refusal, the old one is handed
+  // over again). Never for a Channel of the configuration file. A plugin may
+  // leave it NULL: the broker then stops routing the endpoint, and the plugin
+  // keeps carrying it until the broker stops.
   //
   // @return BRIDGE_OK, or BRIDGE_NOT_FOUND if the endpoint was never added.
   //
