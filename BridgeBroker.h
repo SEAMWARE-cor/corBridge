@@ -44,7 +44,8 @@
 // encoding (see BridgeDriver.h). Refusing to load would turn a working
 // deployment red for a capability it never asked for.
 //
-#define BRIDGE_ABI_VERSION  17                      // 17: BridgeDriver bridgeAdd/Update/Del + inst* - several Bridges of one plugin;
+#define BRIDGE_ABI_VERSION  18                      // 18: BridgeDriver notifyMessage - a notification with headers and a key;
+                                                    // 17: BridgeDriver bridgeAdd/Update/Del + inst* - several Bridges of one plugin;
                                                     //     BridgeHttpRequest.bridgeName/port - whose port
 
 
