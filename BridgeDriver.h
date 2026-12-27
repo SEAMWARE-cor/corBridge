@@ -107,6 +107,22 @@ typedef enum BridgeDirection
 
 // -----------------------------------------------------------------------------
 //
+// BridgeMessage - one notification for notifyMessage, ABI 18. Valid during the call only
+//
+typedef struct BridgeMessage
+{
+  const char*  url;            // the Subscription's notification.endpoint.uri
+  const char*  payload;        // the Notification, as it is sent
+  const char*  key;            // the message's key; NULL: none
+  const char*  headers;        // JSON text, an object of strings: { "Content-Type": "application/json", ... }; NULL: none
+  const char*  info;           // notification.endpoint.notifierInfo as JSON text, as notify's; NULL: none
+  bool         tlsInsecure;    // accept a self-signed certificate (--insecureNotif)
+} BridgeMessage;
+
+
+
+// -----------------------------------------------------------------------------
+//
 // BridgeDriver - the contract a bridge plugin fills in
 //
 // One .so per transport. The broker looks for one symbol, bridgeRegister(); the
@@ -665,6 +681,17 @@ typedef struct BridgeDriver
   int (*instGoalCancel)(void* instanceP, const char* endpoint, uint64_t token);                        // actionGoalCancel's
   int (*instPayloadCheck)(void* instanceP, const char* endpoint, const char* attribute, const char* json, char* reasonBuf, int reasonBufLen);
   int (*instInventory)(void* instanceP, const char* from, int depth, int timeoutMs, char** jsonP, char* errBuf, int errBufLen);
+
+
+  // ---------------------------------------------------------------------------
+  //
+  // notifyMessage - deliver one notification over a transport whose messages have headers and a key, ABI 18
+  //
+  // As notify (same thread, same return codes, notifySchemes says which URIs), for a transport that carries what
+  // HTTP has in headers beside the message - Kafka. The payload is then the Notification alone, no envelope around it.
+  // The broker calls this INSTEAD of notify when the plugin has it.
+  //
+  int (*notifyMessage)(const BridgeMessage* messageP);
 } BridgeDriver;
 
 
