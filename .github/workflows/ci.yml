@@ -34,7 +34,7 @@ jobs:
 
       - name: The libraries it links
         run: |
-          for lib in corBase corLog corAlloc corTree; do git clone -q --depth 1 https://github.com/SEAMWARE-cor/$lib ../$lib; done
+          for lib in corArgs corBase corLog corAlloc corTree; do git clone -q --depth 1 https://github.com/SEAMWARE-cor/$lib ../$lib; done
           for lib in corBase corLog corAlloc corTree; do make -j4 -C ../$lib all; done
 
       - name: valgrind
@@ -71,7 +71,7 @@ jobs:
 
       - name: The libraries it links
         run: |
-          for lib in corBase corLog corAlloc corTree; do git clone -q --depth 1 https://github.com/SEAMWARE-cor/$lib ../$lib; done
+          for lib in corArgs corBase corLog corAlloc corTree; do git clone -q --depth 1 https://github.com/SEAMWARE-cor/$lib ../$lib; done
           for lib in corBase corLog corAlloc corTree; do make -j3 -C ../$lib EXTRA_CFLAGS=-Wno-nonportable-include-path lib$lib.a; done
 
       - name: Unit tests
