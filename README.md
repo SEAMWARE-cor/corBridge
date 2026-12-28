@@ -90,6 +90,19 @@ Headers of two libraries, no library linked: `corArgs/CorArg.h` for the type of 
 
 Copyright 2026 Seamware · Apache-2.0
 
+## The broker of a bridge's unit tests
+
+`bridgeTestBroker.c` / `.h` play the broker's side of the contract, so that a bridge can be tested with no broker: every
+function of `BridgeBroker` is there, and writes down that it was called, with what. A bridge compiles the file into its
+test program (it is in no archive) and gives `testBroker` to the plugin's `init`:
+
+    COR_CHECK_INT(driver.init("bridges.json", &testBroker), BRIDGE_OK);
+    ...
+    COR_CHECK_STR(testBrokerSaid(), "sampleIn tmpl tank1/level 42.5 1000\n");
+
+`testBrokerAwait` waits for a call from one of the plugin's threads, `testBrokerHttp` sends a request to the handler the
+plugin gave `httpListen`. [corBridgeTemplate](https://github.com/SEAMWARE-cor/corBridgeTemplate) has the makefile and an example.
+
 ## Unit tests
 
 ```sh
